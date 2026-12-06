@@ -177,26 +177,34 @@ final class GildedRoseTest extends TestCase
         $this->assertSame('Backstage passes to a TAFKAL80ETC concert, 0, 19', (string) $items[2]);
     }
 
-    public function testConjuredItemsCurrentlyBehaveLikeNormalItems(): void
+    public function testConjuredItemsDegradeTwiceAsFastBeforeSellDate(): void
     {
-        // Characterization: Conjured is not implemented yet in the legacy code.
-        // This test locks the current behavior so the later feature change is explicit.
         $items = [new Item('Conjured Mana Cake', 3, 6)];
 
         $this->updateItems($items);
 
         $this->assertSame(2, $items[0]->sellIn);
-        $this->assertSame(5, $items[0]->quality);
+        $this->assertSame(4, $items[0]->quality);
     }
 
-    public function testConjuredItemsCurrentlyBehaveLikeNormalItemsAfterSellDate(): void
+    public function testConjuredItemsDegradeFourTimesAsFastAfterSellDate(): void
     {
         $items = [new Item('Conjured Mana Cake', 0, 6)];
 
         $this->updateItems($items);
 
         $this->assertSame(-1, $items[0]->sellIn);
-        $this->assertSame(4, $items[0]->quality);
+        $this->assertSame(2, $items[0]->quality);
+    }
+
+    public function testConjuredItemsQualityNeverBecomesNegative(): void
+    {
+        $items = [new Item('Conjured Mana Cake', 0, 3)];
+
+        $this->updateItems($items);
+
+        $this->assertSame(-1, $items[0]->sellIn);
+        $this->assertSame(0, $items[0]->quality);
     }
 
     /**

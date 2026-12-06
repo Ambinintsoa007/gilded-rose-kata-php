@@ -19,12 +19,15 @@ final class ApprovalTest extends TestCase
         ));
     }
 
-    public function testGoldenMasterCurrentConjuredBehavior(): void
+    public function testGoldenMasterConjuredBehavior(): void
     {
-        // Conjured items are characterized separately because the kata
-        // explicitly states their current behavior is not correct yet.
         Approvals::verifyString($this->runFixture(
-            [new Item('Conjured Mana Cake', 3, 6), new Item('Conjured Mana Cake', 0, 6), new Item('Conjured Mana Cake', 5, 50), new Item('Conjured Mana Cake', -1, 3)],
+            [
+                new Item('Conjured Mana Cake', 3, 6),
+                new Item('Conjured Mana Cake', 0, 6),
+                new Item('Conjured Mana Cake', 5, 50),
+                new Item('Conjured Mana Cake', -1, 3),
+            ],
             10
         ));
     }
