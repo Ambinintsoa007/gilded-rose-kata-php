@@ -7,7 +7,9 @@ namespace GildedRose;
 abstract class BaseItemUpdater implements ItemUpdater
 {
     protected const MIN_QUALITY = 0;
+
     protected const MAX_QUALITY = 50;
+
     protected const SELL_IN_STEP = 1;
 
     public function update(Item $item): void

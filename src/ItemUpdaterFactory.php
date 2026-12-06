@@ -7,10 +7,14 @@ namespace GildedRose;
 final class ItemUpdaterFactory
 {
     private const AGED_BRIE_NAME = 'Aged Brie';
+
     private const SULFURAS_NAME = 'Sulfuras, Hand of Ragnaros';
+
     private const BACKSTAGE_PASS_NAME = 'Backstage passes to a TAFKAL80ETC concert';
 
-    /** @var array<string, ItemUpdater> */
+    /**
+     * @var array<string, ItemUpdater>
+     */
     private array $updatersByItemName;
 
     private ItemUpdater $defaultUpdater;

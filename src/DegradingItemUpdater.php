@@ -6,8 +6,9 @@ namespace GildedRose;
 
 final class DegradingItemUpdater extends BaseItemUpdater
 {
-    public function __construct(private readonly int $dailyDegradationRate = 1)
-    {
+    public function __construct(
+        private int $dailyDegradationRate = 1
+    ) {
     }
 
     protected function updateQualityForTheDay(Item $item): void

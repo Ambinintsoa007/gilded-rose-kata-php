@@ -7,7 +7,9 @@ namespace GildedRose;
 final class BackstagePassUpdater extends BaseItemUpdater
 {
     private const TEN_DAYS_OR_LESS_THRESHOLD = 10;
+
     private const FIVE_DAYS_OR_LESS_THRESHOLD = 5;
+
     private const QUALITY_AFTER_CONCERT = 0;
 
     protected function updateQualityForTheDay(Item $item): void
