@@ -1,148 +1,110 @@
-# GildedRose Kata - PHP Version
+# Gilded Rose Kata - PHP
 
-See the [top level readme](../README.md) for general information about this exercise. This is the PHP version of the
-GildedRose Kata.
+This directory contains a refactored PHP implementation of the Gilded Rose kata.
+The goal was to preserve the existing observable behavior, make the code easier to
+maintain, and then add support for `Conjured` items.
 
-## Installation
+## Business rules covered
 
-The kata uses:
+- Normal items lose 1 quality per day.
+- Once the sell-by date has passed, normal items lose 2 quality per day.
+- `Aged Brie` increases in quality over time (and increases faster after the sell-by date).
+- `Sulfuras, Hand of Ragnaros` is legendary: its sell-in and quality never change.
+- `Backstage passes to a TAFKAL80ETC concert` increase in quality as the concert approaches:
+  - +1 when there are more than 10 days left
+  - +2 when there are 10 days or less
+  - +3 when there are 5 days or less
+  - quality drops to 0 after the concert
+- Quality is never negative and never above 50 (except `Sulfuras`, which remains 80).
+- `Conjured` items degrade twice as fast as normal items:
+  - -2 quality per day before the sell-by date
+  - -4 quality per day after the sell-by date
+  - quality never drops below 0
 
-- [8.0+](https://www.php.net/downloads.php)
-- [Composer](https://getcomposer.org)
+## Architecture
 
-Recommended:
+The refactoring keeps the original public API used by the kata:
 
-- [Git](https://git-scm.com/downloads)
+- `GildedRose::__construct(array $items)`
+- `GildedRose::updateQuality(): void`
+- `Item` remains unchanged (public properties, constructor, `__toString()`), as required.
 
-See [GitHub cloning a repository](https://help.github.com/en/articles/cloning-a-repository) for details on how to
-create a local copy of this project on your computer.
+The nested conditionals in `GildedRose` were replaced by small, focused classes:
 
-```sh
-git clone git@github.com:emilybache/GildedRose-Refactoring-Kata.git
-```
+- `ItemUpdater` — interface for daily updates.
+- `BaseItemUpdater` — shared daily flow (update quality, decrease sell-in, apply expired-day rule) and quality bounds.
+- `DegradingItemUpdater` — normal/conjured degradation with a configurable daily rate.
+- `AgedBrieUpdater` — aging behavior.
+- `BackstagePassUpdater` — concert pass rules.
+- `SulfurasUpdater` — no-op for legendary items.
+- `ItemUpdaterFactory` — selects the updater by item name (and treats names starting with `Conjured` as conjured).
 
-or
+`GildedRose` now only orchestrates updates and validates that inventory entries are `Item` instances.
+Quality changes are centralized in `BaseItemUpdater` to avoid duplicated bounds logic and keep side effects explicit.
 
-```shell script
-git clone https://github.com/emilybache/GildedRose-Refactoring-Kata.git
-```
+## Design notes
 
-Install all the dependencies using composer
+- **No `Item` changes:** the kata constraint is respected.
+- **Explicit naming/constants:** thresholds and quality limits are named (e.g. max quality, backstage thresholds).
+- **Single responsibility:** dispatch, daily flow, and item-specific rules are separated.
+- **Small surface area:** no framework, no extra infrastructure; just plain PHP classes.
+- **Invalid input:** `updateQuality()` throws `InvalidArgumentException` if a non-`Item` entry is passed. Item names are treated as-is (the historical kata data does not require rejecting empty names).
+- **Conjured handling:** implemented via `DegradingItemUpdater($dailyDegradationRate = 2)`, reusing the same degradation logic.
 
-```shell script
-cd ./GildedRose-Refactoring-Kata/php
+### Difference vs. the Java reference (Ryan)
+
+The structure is intentionally similar (factory + updaters), but adapted to PHP:
+
+- PHP uses `declare(strict_types=1)`, typed properties/parameters, and `str_starts_with`.
+- The factory stores updaters in a simple map and uses a dedicated conjured updater instance.
+- No Java-specific constructs (packages, annotations, `Objects.requireNonNull` style API).
+- The PHP version keeps the existing Composer/PHPUnit/ApprovalTests toolchain of this repository.
+
+## Tests
+
+Characterization tests were written before refactoring:
+
+- PHPUnit tests cover normal items, `Aged Brie`, `Sulfuras`, backstage pass boundaries (including 10/5/0 days),
+  sell-date transitions, quality bounds, multi-item updates, and multi-day evolution.
+- Conjured behavior was first characterized as the legacy (incorrect) behavior, then replaced by the correct behavior
+  after the refactor was safe.
+- Approval (golden master) tests lock a representative historical fixture and a dedicated conjured fixture.
+  The golden masters are fixed expected outputs and are not regenerated to hide regressions.
+
+## Run
+
+Install dependencies (if needed):
+
+```bash
 composer install
 ```
 
-## Dependencies
+Run the test suite:
 
-The project uses composer to install:
-
-- [PHPUnit](https://phpunit.de/)
-- [ApprovalTests.PHP](https://github.com/approvals/ApprovalTests.php)
-- [PHPStan](https://github.com/phpstan/phpstan)
-- [Easy Coding Standard (ECS)](https://github.com/symplify/easy-coding-standard)
-
-## Folders
-
-- `src` - contains the two classes:
-    - `Item.php` - this class should not be changed
-    - `GildedRose.php` - this class needs to be refactored, and the new feature added
-- `tests` - contains the tests
-    - `GildedRoseTest.php` - starter test.
-        - Tip: ApprovalTests has been included as a dev dependency, see the PHP version of
-          the [Theatrical Players Refactoring Kata](https://github.com/emilybache/Theatrical-Players-Refactoring-Kata/)
-          for an example
-- `Fixture`
-    - `texttest_fixture.php` this could be used by an ApprovalTests, or run from the command line
-
-## Fixture
-
-To run the fixture from the php directory:
-
-```shell
-php .\fixtures\texttest_fixture.php 10
-```
-
-Change **10** to the required days.
-
-## Testing
-
-PHPUnit is configured for testing, a composer script has been provided. To run the unit tests, from the root of the PHP
-project run:
-
-```shell script
+```bash
 composer tests
 ```
 
-A Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias pu="composer tests"`), the same
-PHPUnit `composer tests` can be run:
+Run static analysis:
 
-```shell script
-pu.bat
-```
-
-### Tests with Coverage Report
-
-To run all test and generate a html coverage report run:
-
-```shell script
-composer test-coverage
-```
-
-The test-coverage report will be created in /builds, it is best viewed by opening /builds/**index.html** in your
-browser.
-
-The [XDEbug](https://xdebug.org/download) extension is required for generating the coverage report.
-
-## Code Standard
-
-Easy Coding Standard (ECS) is configured for style and code standards, **PSR-12** is used. The current code is not upto
-standard!
-
-### Check Code
-
-To check code, but not fix errors:
-
-```shell script
-composer check-cs
-``` 
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias cc="composer check-cs"`), the same
-PHPUnit `composer check-cs` can be run:
-
-```shell script
-cc.bat
-```
-
-### Fix Code
-
-ECS provides may code fixes, automatically, if advised to run --fix, the following script can be run:
-
-```shell script
-composer fix-cs
-```
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias fc="composer fix-cs"`), the same
-PHPUnit `composer fix-cs` can be run:
-
-```shell script
-fc.bat
-```
-
-## Static Analysis
-
-PHPStan is used to run static analysis checks:
-
-```shell script
+```bash
 composer phpstan
 ```
 
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias ps="composer phpstan"`), the same
-PHPUnit `composer phpstan` can be run:
+Check code style (ECS / PSR-12):
 
-```shell script
-ps.bat
+```bash
+composer check-cs
 ```
 
-**Happy coding**!
+Auto-fix code style issues:
+
+```bash
+composer fix-cs
+```
+
+Run the text fixture (optional):
+
+```bash
+php fixtures/texttest_fixture.php 30
+```
